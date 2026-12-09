@@ -35,7 +35,7 @@ public class PanelHistorial extends javax.swing.JPanel {
             cmbCuenta.addItem(TODAS);
             for (Cuenta c : cuentaControlador.listar(null)) {
                 cmbCuenta.addItem(c);
-                if (actual instanceof Cuenta a && a.getIdCuenta() == c.getIdCuenta()) {
+                if (actual instanceof Cuenta && ((Cuenta) actual).getIdCuenta() == c.getIdCuenta()) {
                     cmbCuenta.setSelectedItem(c);
                 }
             }
@@ -47,7 +47,10 @@ public class PanelHistorial extends javax.swing.JPanel {
 
     private void cargarMovimientos() {
         Object item = cmbCuenta.getSelectedItem();
-        Cuenta cuenta = item instanceof Cuenta c ? c : null;
+        Cuenta cuenta = null;
+        if (item instanceof Cuenta) {
+            cuenta = (Cuenta) item;
+        }
         try {
             modelo.setRowCount(0);
             for (Movimiento m : controlador.listar(cuenta)) {

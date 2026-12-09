@@ -39,7 +39,7 @@ public class PanelCuentas extends javax.swing.JPanel {
             cmbCliente.removeAllItems();
             for (Cliente c : clienteControlador.listar("")) {
                 cmbCliente.addItem(c);
-                if (actual instanceof Cliente a && a.getIdCliente() == c.getIdCliente()) {
+                if (actual != null && ((Cliente) actual).getIdCliente() == c.getIdCliente()) {
                     cmbCliente.setSelectedItem(c);
                 }
             }

@@ -17,14 +17,14 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         pestanas.addTab("Cuentas", panelCuentas);
         pestanas.addTab("Operaciones", panelOperaciones);
         pestanas.addTab("Historial", panelHistorial);
-        panelOperaciones.setBloquearVentana(this::bloquearPestanas);
+        panelOperaciones.setVentana(this);
         pack();
         setLocationRelativeTo(null);
         panelClientes.refrescar();
     }
 
     /** Mientras los hilos trabajan no se puede ir a clientes, cuentas ni historial. */
-    private void bloquearPestanas(boolean bloquear) {
+    public void bloquearPestanas(boolean bloquear) {
         for (int i = 0; i < pestanas.getTabCount(); i++) {
             if (i != 2) {
                 pestanas.setEnabledAt(i, !bloquear);
@@ -69,12 +69,18 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     private void pestanasStateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_pestanasStateChanged
         // Al cambiar de pestana se recargan los datos de esa pestana
         switch (pestanas.getSelectedIndex()) {
-            case 0 -> panelClientes.refrescar();
-            case 1 -> panelCuentas.refrescar();
-            case 2 -> panelOperaciones.refrescar();
-            case 3 -> panelHistorial.refrescar();
-            default -> {
-            }
+            case 0:
+                panelClientes.refrescar();
+                break;
+            case 1:
+                panelCuentas.refrescar();
+                break;
+            case 2:
+                panelOperaciones.refrescar();
+                break;
+            case 3:
+                panelHistorial.refrescar();
+                break;
         }
     }//GEN-LAST:event_pestanasStateChanged
 

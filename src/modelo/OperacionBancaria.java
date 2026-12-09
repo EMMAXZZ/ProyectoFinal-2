@@ -39,11 +39,14 @@ public class OperacionBancaria {
     public ResultadoOperacion ejecutar(Solicitud s) {
         Integer origen = s.getOrigen() != null ? s.getOrigen().getIdCuenta() : null;
         Integer destino = s.getDestino() != null ? s.getDestino().getIdCuenta() : null;
-        return switch (s.getTipo()) {
-            case DEPOSITO -> depositar(destino, s.getMonto());
-            case RETIRO -> retirar(origen, s.getMonto());
-            default -> transferir(origen, destino, s.getMonto(), false);
-        };
+        switch (s.getTipo()) {
+            case DEPOSITO:
+                return depositar(destino, s.getMonto());
+            case RETIRO:
+                return retirar(origen, s.getMonto());
+            default:
+                return transferir(origen, destino, s.getMonto(), false);
+        }
     }
 
     /** Valida el monto: mayor que cero, maximo dos decimales y dentro de DECIMAL(15,2). */
@@ -51,7 +54,7 @@ public class OperacionBancaria {
         if (monto == null || monto.signum() <= 0) {
             return "El monto debe ser mayor que cero.";
         }
-        if (monto.stripTrailingZeros().scale() > 2) {
+        if (monto.scale() > 2) {
             return "El monto admite como maximo dos decimales.";
         }
         if (monto.compareTo(SALDO_MAXIMO) > 0) {
@@ -85,8 +88,8 @@ public class OperacionBancaria {
             con.setAutoCommit(false);
 
             // 3. Bloquear cuentas en orden ascendente de id (evita interbloqueos)
-            DatosCuenta datosOrigen = null;
-            DatosCuenta datosDestino = null;
+            Cuenta datosOrigen = null;
+            Cuenta datosDestino = null;
             if (origen != null && destino != null && destino < origen) {
                 datosDestino = bloquear(con, destino);
                 datosOrigen = bloquear(con, origen);
@@ -105,13 +108,13 @@ public class OperacionBancaria {
 
             // 4. Validar saldos y estados despues de obtener los bloqueos
             String rechazo = null;
-            if (datosOrigen != null && !"ACTIVA".equals(datosOrigen.estado)) {
+            if (datosOrigen != null && !datosOrigen.getEstado().equals("ACTIVA")) {
                 rechazo = "La cuenta de origen " + codigo(origen) + " esta cerrada.";
-            } else if (datosDestino != null && !"ACTIVA".equals(datosDestino.estado)) {
+            } else if (datosDestino != null && !datosDestino.getEstado().equals("ACTIVA")) {
                 rechazo = "La cuenta de destino " + codigo(destino) + " esta cerrada.";
-            } else if (datosOrigen != null && datosOrigen.saldo.compareTo(monto) < 0) {
+            } else if (datosOrigen != null && datosOrigen.getSaldo().compareTo(monto) < 0) {
                 rechazo = "Fondos insuficientes en la cuenta " + codigo(origen) + ".";
-            } else if (datosDestino != null && datosDestino.saldo.add(monto).compareTo(SALDO_MAXIMO) > 0) {
+            } else if (datosDestino != null && datosDestino.getSaldo().add(monto).compareTo(SALDO_MAXIMO) > 0) {
                 rechazo = "El saldo de la cuenta " + codigo(destino) + " superaria la capacidad permitida.";
             }
             if (rechazo != null) {
@@ -163,13 +166,17 @@ public class OperacionBancaria {
     }
 
     /** SELECT ... FOR UPDATE: bloquea el registro hasta commit() o rollback(). */
-    private DatosCuenta bloquear(Connection con, int idCuenta) throws SQLException {
+    private Cuenta bloquear(Connection con, int idCuenta) throws SQLException {
         String sql = "SELECT saldo, estado FROM cuentas WHERE id_cuenta = ? FOR UPDATE";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idCuenta);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return new DatosCuenta(rs.getBigDecimal("saldo"), rs.getString("estado"));
+                    Cuenta cuenta = new Cuenta();
+                    cuenta.setIdCuenta(idCuenta);
+                    cuenta.setSaldo(rs.getBigDecimal("saldo"));
+                    cuenta.setEstado(rs.getString("estado"));
+                    return cuenta;
                 }
                 return null;
             }
@@ -189,17 +196,5 @@ public class OperacionBancaria {
 
     private String codigo(int idCuenta) {
         return String.format("%03d", idCuenta);
-    }
-
-    /** Saldo y estado leidos con el bloqueo. */
-    private static class DatosCuenta {
-
-        final BigDecimal saldo;
-        final String estado;
-
-        DatosCuenta(BigDecimal saldo, String estado) {
-            this.saldo = saldo;
-            this.estado = estado;
-        }
     }
 }

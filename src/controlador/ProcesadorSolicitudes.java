@@ -32,13 +32,14 @@ public class ProcesadorSolicitudes {
 
         Runnable trabajo = () -> {
             boolean primera = true;
-            Solicitud s;
             // poll() saca la solicitud de la cola, asi ninguna se procesa dos veces
-            while ((s = cola.poll()) != null) {
+            Solicitud s = cola.poll();
+            while (s != null) {
                 s.setEstado(Solicitud.PROCESANDO);
                 s.setHilo(Thread.currentThread().getName());
                 SwingUtilities.invokeLater(alActualizar);
 
+                boolean puedeContinuar = true;
                 if (inicio != null && primera) {
                     primera = false;
                     try {
@@ -49,20 +50,30 @@ public class ProcesadorSolicitudes {
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                         terminar(s, Solicitud.ERROR, "Hilo interrumpido antes de iniciar la transaccion.", alActualizar);
-                        break;
+                        return;
                     } catch (IllegalStateException ex) {
                         terminar(s, Solicitud.ERROR, ex.getMessage(), alActualizar);
-                        continue;
+                        puedeContinuar = false;
                     }
                 }
 
-                ResultadoOperacion r = operacion.ejecutar(s);
-                String estado = switch (r.getTipo()) {
-                    case APLICADA -> Solicitud.APLICADA;
-                    case RECHAZADA, INVALIDA -> Solicitud.RECHAZADA;
-                    default -> Solicitud.ERROR;
-                };
-                terminar(s, estado, r.getMensaje(), alActualizar);
+                if (puedeContinuar) {
+                    ResultadoOperacion r = operacion.ejecutar(s);
+                    String estado;
+                    switch (r.getTipo()) {
+                        case APLICADA:
+                            estado = Solicitud.APLICADA;
+                            break;
+                        case ERROR:
+                            estado = Solicitud.ERROR;
+                            break;
+                        default:
+                            estado = Solicitud.RECHAZADA;
+                            break;
+                    }
+                    terminar(s, estado, r.getMensaje(), alActualizar);
+                }
+                s = cola.poll();
             }
         };
 

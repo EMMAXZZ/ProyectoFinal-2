@@ -48,7 +48,7 @@ public class ClienteControlador {
         if (identificacion.isEmpty() || nombre.isEmpty() || telefono.isEmpty() || correo.isEmpty()) {
             throw new IllegalArgumentException("Todos los campos son obligatorios.");
         }
-        if (!correo.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+        if (!correo.contains("@") || !correo.contains(".") || correo.contains(" ")) {
             throw new IllegalArgumentException("El correo electronico no tiene un formato valido.");
         }
         if (dao.existeIdentificacion(identificacion, id)) {

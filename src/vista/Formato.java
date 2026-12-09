@@ -13,12 +13,9 @@ import java.awt.Component;
 /**
  * Utilidades de presentacion: colones, fechas, tablas y mensajes.
  */
-public final class Formato {
+public class Formato {
 
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-
-    private Formato() {
-    }
 
     /** Ejemplo: ₡100.000,00 */
     public static String colones(BigDecimal monto) {

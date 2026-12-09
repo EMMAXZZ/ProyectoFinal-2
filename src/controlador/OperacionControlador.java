@@ -28,11 +28,14 @@ public class OperacionControlador {
         }
         Integer idOrigen = origen != null ? origen.getIdCuenta() : null;
         Integer idDestino = destino != null ? destino.getIdCuenta() : null;
-        return switch (tipo) {
-            case OperacionBancaria.DEPOSITO -> operacion.depositar(idDestino, monto);
-            case OperacionBancaria.RETIRO -> operacion.retirar(idOrigen, monto);
-            default -> operacion.transferir(idOrigen, idDestino, monto, simularError);
-        };
+        switch (tipo) {
+            case OperacionBancaria.DEPOSITO:
+                return operacion.depositar(idDestino, monto);
+            case OperacionBancaria.RETIRO:
+                return operacion.retirar(idOrigen, monto);
+            default:
+                return operacion.transferir(idOrigen, idDestino, monto, simularError);
+        }
     }
 
     /** Agrega una solicitud pendiente. No toca saldos ni la base de datos. */
@@ -86,10 +89,13 @@ public class OperacionControlador {
     }
 
     private BigDecimal leerMonto(String texto) {
+        if (texto == null || texto.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ingrese el monto.");
+        }
         BigDecimal monto;
         try {
             monto = new BigDecimal(texto.trim().replace(",", "."));
-        } catch (NumberFormatException | NullPointerException ex) {
+        } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Ingrese un monto numerico valido.");
         }
         String error = OperacionBancaria.validarMonto(monto);

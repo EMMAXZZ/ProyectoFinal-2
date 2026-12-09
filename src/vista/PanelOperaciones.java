@@ -3,7 +3,6 @@ package vista;
 import controlador.CuentaControlador;
 import controlador.OperacionControlador;
 import java.util.List;
-import java.util.function.Consumer;
 import javax.swing.JComboBox;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
@@ -23,9 +22,8 @@ public class PanelOperaciones extends javax.swing.JPanel {
     private final DefaultTableModel modeloSaldos = Formato.modelo("Cuenta", "Propietario", "Saldo");
     private final DefaultTableModel modeloSolicitudes = Formato.modelo("ID", "Tipo", "Origen", "Destino",
             "Monto", "Estado", "Resultado", "Hilo");
-    /** La ventana principal lo usa para bloquear las otras pestañas mientras trabajan los hilos. */
-    private Consumer<Boolean> bloquearVentana = b -> {
-    };
+    /** Ventana principal, para bloquear las otras pestañas mientras trabajan los hilos. */
+    private VentanaPrincipal ventana;
 
     public PanelOperaciones() {
         initComponents();
@@ -38,8 +36,8 @@ public class PanelOperaciones extends javax.swing.JPanel {
         ajustarCampos();
     }
 
-    public void setBloquearVentana(Consumer<Boolean> bloquearVentana) {
-        this.bloquearVentana = bloquearVentana;
+    public void setVentana(VentanaPrincipal ventana) {
+        this.ventana = ventana;
     }
 
     /** Muestra solo los campos que usa el tipo de operacion. */
@@ -111,11 +109,15 @@ public class PanelOperaciones extends javax.swing.JPanel {
         int aplicadas = 0, rechazadas = 0, errores = 0;
         for (Solicitud s : controlador.getSolicitudes()) {
             switch (s.getEstado()) {
-                case Solicitud.APLICADA -> aplicadas++;
-                case Solicitud.RECHAZADA -> rechazadas++;
-                case Solicitud.ERROR -> errores++;
-                default -> {
-                }
+                case Solicitud.APLICADA:
+                    aplicadas++;
+                    break;
+                case Solicitud.RECHAZADA:
+                    rechazadas++;
+                    break;
+                case Solicitud.ERROR:
+                    errores++;
+                    break;
             }
         }
         return "Procesamiento finalizado.\nAplicadas: " + aplicadas + "\nRechazadas: " + rechazadas
@@ -134,7 +136,9 @@ public class PanelOperaciones extends javax.swing.JPanel {
         btnAgregar.setEnabled(activo);
         btnEliminar.setEnabled(activo);
         btnProcesar.setEnabled(activo);
-        bloquearVentana.accept(!activo);
+        if (ventana != null) {
+            ventana.bloquearPestanas(!activo);
+        }
     }
 
     /**
@@ -270,10 +274,18 @@ public class PanelOperaciones extends javax.swing.JPanel {
         ResultadoOperacion r = controlador.ejecutar((String) cmbTipo.getSelectedItem(), origen(), destino(),
                 txtMonto.getText(), chkSimularError.isSelected());
         switch (r.getTipo()) {
-            case APLICADA -> Formato.info(this, "Operación aplicada.\n" + r.getMensaje());
-            case RECHAZADA -> Formato.aviso(this, "Operación rechazada.\n" + r.getMensaje());
-            case INVALIDA -> Formato.aviso(this, "Datos inválidos.\n" + r.getMensaje());
-            default -> Formato.error(this, new Exception(r.getMensaje()));
+            case APLICADA:
+                Formato.info(this, "Operación aplicada.\n" + r.getMensaje());
+                break;
+            case RECHAZADA:
+                Formato.aviso(this, "Operación rechazada.\n" + r.getMensaje());
+                break;
+            case INVALIDA:
+                Formato.aviso(this, "Datos inválidos.\n" + r.getMensaje());
+                break;
+            default:
+                Formato.error(this, new Exception(r.getMensaje()));
+                break;
         }
         if (r.isAplicada()) {
             txtMonto.setText("");
@@ -308,7 +320,7 @@ public class PanelOperaciones extends javax.swing.JPanel {
     private void btnProcesarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnProcesarActionPerformed
         try {
             habilitar(false);
-            controlador.procesar(chkPrueba.isSelected(), this::refrescarSolicitudes, () -> {
+            controlador.procesar(chkPrueba.isSelected(), () -> refrescarSolicitudes(), () -> {
                 habilitar(true);
                 refrescar();
                 Formato.info(this, resumen());
