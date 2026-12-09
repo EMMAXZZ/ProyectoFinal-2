@@ -12,7 +12,7 @@ import modelo.Cuenta;
 
 /**
  * RF-02: crear, consultar y cerrar cuentas bancarias.
- * Formulario de NetBeans (JPanel Form): el diseno esta en PanelCuentas.form.
+ * .
  */
 public class PanelCuentas extends javax.swing.JPanel {
 

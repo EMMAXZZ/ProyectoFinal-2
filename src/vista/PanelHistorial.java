@@ -8,7 +8,7 @@ import modelo.Movimiento;
 
 /**
  * RF-04: consulta y filtrado del historial de movimientos.
- * Formulario de NetBeans (JPanel Form): el diseno esta en PanelHistorial.form.
+ *
  */
 public class PanelHistorial extends javax.swing.JPanel {
 
